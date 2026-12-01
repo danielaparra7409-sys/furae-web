@@ -35,7 +35,7 @@
       var id = new URLSearchParams(location.search).get('id') || '';
       var pedido = {};
       try { pedido = JSON.parse(sessionStorage.getItem('furae_pedido') || '{}'); } catch (e) {}
-      var texto = 'Hola FURÁE, ya pagué el apartado de mi FLOAT.' + (pedido.pedido ? ' Mi pedido: ' + pedido.pedido.replace('Hola FURÁE, quiero comprar ', '') + '.' : '') + (id ? ' ID de pago: ' + id + '.' : '') + (pedido.ref ? ' Referencia: ' + pedido.ref + '.' : '');
+      var texto = 'Hola FURÁE, ya pagué ' + (pedido.total ? 'mi FLOAT completo' : 'el apartado de mi FLOAT') + '.' + (pedido.pedido ? ' Mi pedido: ' + pedido.pedido.replace('Hola FURÁE, quiero comprar ', '') + '.' : '') + (id ? ' ID de pago: ' + id + '.' : '') + (pedido.ref ? ' Referencia: ' + pedido.ref + '.' : '');
       document.getElementById('wa').href = 'https://wa.me/' + NUMERO + '?text=' + encodeURIComponent(texto);
       var estado = document.getElementById('estado');
       // Regreso desde Mercado Pago: trae ?status= y ?payment_id= (solo informativo; el pago se confirma en el panel)
