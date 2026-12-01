@@ -166,18 +166,18 @@ const FECHA_LIMITE_NAVIDAD_ISO = '2026-12-15';  // la misma fecha en formato añ
 const META_PIXEL_ID = '';              // ID del Pixel de Meta (vacío = no se carga nada)
 const WHATSAPP_NUMERO = '573118509507';            // ej. '573001234567' (57 + celular, sin + ni espacios). Vacío = se usa Instagram.
 const PASARELA_LINK = '';              // link de pago del apartado (Wompi / Bold / Mercado Pago). Vacío = se confirma por chat.
-// Links de pago de Mercado Pago. Cada uno cobra un monto FIJO: si cambias el precio o el cupón,
-// crea links nuevos en Mercado Pago y pégalos aquí. Vacío = el botón de tarjeta/PSE se oculta.
+// Links de pago de Wompi. Cada uno cobra un monto FIJO: si cambias el precio o el cupón,
+// crea links nuevos en Wompi y pégalos aquí. Vacío = el botón de tarjeta/PSE se oculta.
 const MP_LINKS = {
-  620000: 'https://mpago.li/1NEHZUB',  // apartado normal (50 % de $1.240.000)
-  541500: 'https://mpago.li/1CrR8yy',  // apartado con cupón FURAVIDAD (50 % de $1.083.000)
-  1240000: 'https://mpago.li/11VeJtZ', // pago completo, precio normal
-  1083000: 'https://mpago.li/2FJnSwd'  // pago completo con cupón FURAVIDAD (también anillos ya hechos)
+  620000: 'https://checkout.wompi.co/l/vpUQ81',  // apartado normal (50 % de $1.240.000)
+  541500: 'https://checkout.wompi.co/l/3ObR5j',  // apartado con cupón FURAVIDAD (50 % de $1.083.000)
+  1240000: 'https://checkout.wompi.co/l/jvoAKr', // pago completo, precio normal
+  1083000: 'https://checkout.wompi.co/l/wUBK7f'  // pago completo con cupón FURAVIDAD (también anillos ya hechos)
 };
 const PEDIDOS_URL = '';                // (opcional) URL de Google Apps Script para guardar cada pedido en la hoja
 
 // ★ CUPÓN ★ precio fijo con el cupón. Vale para anillos YA HECHOS siempre y para pedidos sobre medida confirmados hasta "hasta".
-const CUPON = { codigo: 'FURAVIDAD', precio: 1083000, hasta: '2026-12-01', hastaTexto: '1 de diciembre' };
+const CUPON = { codigo: 'FURAVIDAD', precio: 1083000, hasta: '2026-12-15', hastaTexto: '15 de diciembre' };
 // ★ ANILLOS YA HECHOS ★ (entrega desde 5 días hábiles). Uno por esmeralda y talla fija, por ejemplo: [{ gem: '01', talla: '6' }].
 // Vacío = no se muestra la opción "Ya hecho".
 const LISTOS = [{ gem: 'anillo', talla: '7' }]; // 'anillo' = el anillo ya hecho (ítem aparte de las esmeraldas, ver GEMS)
@@ -669,7 +669,7 @@ if (intro) {
 
 // Video del inicio: ya no se esconde ni se desvanece (el loop viene sin costura desde el archivo y el telón de carga lo controla index.html).
 
-// ── Botón "Pagar el apartado con tarjeta o PSE" (Mercado Pago) ──
+// ── Botón "Pagar el apartado con tarjeta o PSE" (Wompi) ──
 // 1) exige talla de las que se fabrican sin confirmar (US 5 a 8)
 // 2) busca el link cuyo monto coincide con el apartado (normal o con cupón)
 // 3) guarda el pedido en esta pestaña para que la página de gracias lo mande por WhatsApp
@@ -692,28 +692,13 @@ if (payCardBtn) {
       setTimeout(() => { window.location.href = urlChat(pedido); }, 1400);
       return;
     }
-    try { sessionStorage.setItem('furae_pedido', JSON.stringify({ pedido, ref: 'Mercado Pago', env: 'mp', apartado: apartadoDe(), total: estado.pagoTotal, monto: montoHoy() })); } catch (e) {}
+    try { sessionStorage.setItem('furae_pedido', JSON.stringify({ pedido, ref: 'Wompi', env: 'wompi', apartado: apartadoDe(), total: estado.pagoTotal, monto: montoHoy() })); } catch (e) {}
     if (PEDIDOS_URL) {
-      try { navigator.sendBeacon(PEDIDOS_URL, new URLSearchParams({ pedido, esmeralda: gemElegida.nombre, talla: tallaSel.value, cupon: cuponVale() ? estado.cupon : '', precio: precioFinal(), modo: estado.modo, pago: 'mercadopago' })); } catch (e) {}
+      try { navigator.sendBeacon(PEDIDOS_URL, new URLSearchParams({ pedido, esmeralda: gemElegida.nombre, talla: tallaSel.value, cupon: cuponVale() ? estado.cupon : '', precio: precioFinal(), modo: estado.modo, pago: 'wompi' })); } catch (e) {}
     }
     pixel('InitiateCheckout');
     buyStatus.textContent = 'Te llevamos al pago seguro ' + (estado.pagoTotal ? 'de tu FLOAT' : 'del apartado') + ' (' + formatoCOP(montoHoy()) + '). Al terminar, envíanos el comprobante por WhatsApp.';
-    // Se le pide al servidor un pago NUEVO con número de pedido propio (así el webhook sabe qué pedido se pagó).
-    // Si el servidor no responde, se usa el link fijo de siempre: nunca se pierde una venta.
-    const irAPagar = async () => {
-      let destino = link;
-      try {
-        const r = await fetch('/.netlify/functions/crear-pedido', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ esmeralda: gemElegida.nombre, talla: tallaSel.value, cupon: cuponVale() ? estado.cupon : '', pagoTotal: estado.pagoTotal, modo: estado.modo }),
-        });
-        const j = await r.json();
-        if (r.ok && j.url && Number(j.monto) === montoHoy()) destino = j.url; // solo si el monto coincide con lo que se mostró
-      } catch (e) {}
-      window.location.href = destino;
-    };
-    setTimeout(irAPagar, 800);
+    setTimeout(() => { window.location.href = link; }, 800);
   });
 }
 
