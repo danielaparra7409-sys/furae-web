@@ -12,7 +12,7 @@ const PRECIO = 1240000;
 const PRECIO_CUPON = 1083000;
 const PORCENTAJE_APARTADO = 0.5;
 const CUPON = 'FURAVIDAD';
-const CUPON_HASTA = '2026-12-15T23:59:59-05:00';   // sobre medida con cupón: hasta esta fecha (ya hechos: siempre)
+const CUPON_HASTA = '2026-12-15T23:59:59-05:00';   // cupón: hasta esta fecha (también para el anillo ya hecho)
 const ESMERALDAS = ['01', '02', '03', '04'];
 const TALLAS = ['US 5', 'US 6', 'US 7', 'US 8'];
 const LISTOS = [{ gem: '01', talla: 'US 7' }];     // anillos ya hechos
@@ -44,7 +44,7 @@ exports.handler = async (event) => {
   if (modo === 'listo' && !LISTOS.some((l) => l.gem === gem && l.talla === talla)) return resp(400, { error: 'no_hay_listo' });
 
   // El cupón se valida aquí: ya hechos siempre; sobre medida hasta la fecha
-  const cuponOk = cupon === CUPON && (modo === 'listo' || Date.now() <= Date.parse(CUPON_HASTA));
+  const cuponOk = cupon === CUPON && Date.now() <= Date.parse(CUPON_HASTA);
   const total = cuponOk ? PRECIO_CUPON : PRECIO;
   const apartado = Math.round(total * PORCENTAJE_APARTADO);
   const centavos = apartado * 100;
