@@ -681,8 +681,8 @@ html.has-modal{overflow:hidden}
 
 /* ===== COMPRA v10 · miniatura "El anillo" + galería con flechas, 4 esmeraldas ===== */
 /* 5 miniaturas: El anillo + 4 esmeraldas */
-.buy-stage .gems{grid-template-columns:repeat(5,1fr);max-width:1000px;gap:10px}
-@media (max-width:900px){.buy-stage .gems{grid-template-columns:repeat(5,1fr);max-width:none;gap:6px;padding:0 12px}.buy-stage .gem{aspect-ratio:1/1}.buy-stage .gem span{font-size:7.5px;letter-spacing:.08em}}
+.buy-stage .gems{grid-template-columns:repeat(6,1fr);max-width:1000px;gap:10px}
+@media (max-width:900px){.buy-stage .gems{grid-template-columns:repeat(6,1fr);max-width:none;gap:6px;padding:0 12px}.buy-stage .gem{aspect-ratio:1/1}.buy-stage .gem span{font-size:7.5px;letter-spacing:.08em}}
 /* la miniatura del anillo se distingue con una línea dorada abajo cuando está activa */
 .gem--anillo.is-on{border-color:var(--gold)}
 /* flechas y puntos: solo cuando la foto grande muestra el anillo */
@@ -707,3 +707,13 @@ html.intro-wait .hero-copy{animation-delay:.8s}
 html.intro-wait .scroll-cue{animation-delay:1.4s}
 html.intro-wait .site-header{animation-delay:.4s}
 html.intro-wait .chat-fab{animation-delay:1s}
+
+/* Lanzamiento: Veta destacada, bloque de confianza y piezas agotadas */
+.buy-featured{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 16px;margin:0 auto 18px;max-width:880px;padding:12px 16px;border:1px solid #6fe0ae;border-radius:10px;background:rgba(111,224,174,.08);font-size:13px;line-height:1.5;color:var(--cream);text-align:center}
+.buy-featured[hidden]{display:none}
+.buy-featured b{color:#6fe0ae;letter-spacing:.08em;text-transform:uppercase}
+.buy-trust{margin:10px 0 0;font-size:11.5px;letter-spacing:.04em;line-height:1.5;color:rgba(243,234,217,.72)}
+.gem.is-sold{opacity:.5}
+.gem.is-sold img{filter:grayscale(1) brightness(.7)}
+.gem em.is-sold{background:#3a3631;color:#e7b98a}
+.buy-btn:disabled{opacity:.5;cursor:not-allowed}

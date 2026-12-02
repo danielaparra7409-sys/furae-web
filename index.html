@@ -280,6 +280,7 @@ la ficha de la esmeralda y, al lado, las opciones de compra.
 Las esmeraldas (nombre, foto, descripción, quilates, medidas) se editan en script.js → const GEMS.
 Los anillos YA HECHOS y el cupón se configuran en script.js → const LISTOS y const CUPON. -->
 <section class="buy-section" id="access">
+<div class="buy-featured" id="vetaDestacada"><span><b>Veta</b> · Listo para entregar antes de Navidad · talla US 7 · sale en 5 días hábiles</span><button type="button" class="linkbtn" id="vetaVer">Ver Veta</button></div>
 <div class="buy-stage">
 <div class="zoom-stage" id="zoomStage" tabindex="0" aria-label="Foto de la esmeralda. Pasa el cursor o toca para acercar">
 <img loading="lazy" decoding="async" id="stageImg" src="assets/fotos/gema-claro.jpg" alt="Anillo FLOAT con la esmeralda elegida" />
@@ -291,11 +292,12 @@ Los anillos YA HECHOS y el cupón se configuran en script.js → const LISTOS y 
 </div>
 
 <div class="buy-price">
-<small>Precio de preventa</small>
+<small>Precio de lanzamiento</small>
 <strong><span id="precioTexto">$1.240.000</span> <b class="cop">COP</b></strong>
 <del id="precioViejo" hidden></del>
-<span class="buy-price__sub">Edición limitada y numerada</span>
+<span class="buy-price__sub" id="stockMsg">Piezas únicas · cada una se vende una sola vez</span>
 <em>Se aparta con <span id="apartadoTexto">$620.000</span> (50 %) y el saldo se paga al ver tu anillo terminado.</em>
+<p class="buy-trust" id="trustMsg">Esmeralda natural · certificada por el Instituto Colombiano de Gemología</p>
 </div>
 
 <div class="buy-body">
@@ -346,7 +348,7 @@ Los anillos YA HECHOS y el cupón se configuran en script.js → const LISTOS y 
 <dl class="summary" id="summary" aria-live="polite">
 <div><dt>Tu anillo</dt><dd id="sumAnillo">Veta · talla por elegir</dd></div>
 <div><dt>Precio</dt><dd id="sumPrecio">$1.240.000</dd></div>
-<div><dt>Envío asegurado</dt><dd><s id="envioValor">$35.000</s> <b>Incluido</b></dd></div>
+<div><dt>Envío asegurado</dt><dd><b>Incluido</b></dd></div>
 <div class="summary__total"><dt>Apartas hoy</dt><dd id="sumApartado">$620.000</dd></div>
 <div><dt>Saldo al terminar</dt><dd id="sumSaldo">$620.000</dd></div>
 </dl>
@@ -397,6 +399,7 @@ Los anillos YA HECHOS y el cupón se configuran en script.js → const LISTOS y 
 <details class="faq"><summary>¿La esmeralda es real? ¿Cómo sé que es natural?</summary><div class="faq-a"><div><p>Sí. Es una esmeralda colombiana natural, elegida a mano, una por una, por su color. Cada pieza va con el certificado gemológico de su piedra, donde un laboratorio confirma que es natural. Como casi toda esmeralda natural, tiene pequeñas inclusiones en su interior (el «jardín»): son la huella de cómo se formó.</p></div></div></details>
 <details class="faq"><summary>¿Mi esmeralda será igual a la de la foto?</summary><div class="faq-a"><div><p>No hay dos esmeraldas iguales: el tono de verde y lo que se ve por dentro cambian de una piedra a otra. Por eso cada una tiene nombre. Si eliges un anillo ya hecho, recibes la pieza de la foto. Si es sobre pedido, la tuya será única, y eso es parte de su valor.</p></div></div></details>
 <details class="faq"><summary>¿De qué está hecho el anillo? ¿Es vidrio o plástico?</summary><div class="faq-a"><div><p>No es vidrio ni cristal. El volumen transparente es un polímero de calidad óptica con protección UV, diseñado para dejar pasar la luz y mostrar la piedra por todos sus lados. Es liviano, no lleva metales y lo trabajan artesanos colombianos pieza por pieza.</p></div></div></details>
+<details class="faq"><summary>¿Por qué cuesta más que un anillo de oro?</summary><div class="faq-a"><div><p>En un anillo de oro, el metal tapa la piedra. En FLOAT, la esmeralda natural y certificada se ve por todos sus lados, flotando. Está hecho a mano y es una pieza de diseño, no una argolla de metal.</p></div></div></details>
 <details class="faq"><summary>¿Se rompe si se cae?</summary><div class="faq-a"><div><p>No se quiebra como el vidrio: es un material rígido y resistente, pero no indestructible. Evita golpes fuertes contra superficies duras y quítatelo para hacer ejercicio o lavar.</p></div></div></details>
 <details class="faq"><summary>¿Cómo lo cuido?</summary><div class="faq-a"><div><p>Evita el calor intenso (secadores, saunas, un carro al sol) y los químicos fuertes como cloro, alcohol o acetona. Límpialo con un paño suave y agua con jabón neutro, y guárdalo solo para que no se raye. Con tu pieza te damos una guía de cuidado.</p></div></div></details>
 <details class="faq"><summary>¿Cómo sé mi talla?</summary><div class="faq-a"><div><p>Abre la <a href="guia-de-talla.html">guía de talla</a> en tu celular. Tiene un paso a paso con y sin anillo. Como FLOAT es rígido, confirmamos tu talla contigo antes de fabricarlo.</p></div></div></details>
@@ -435,7 +438,7 @@ Los anillos YA HECHOS y el cupón se configuran en script.js → const LISTOS y 
 <dl class="checkout__rows">
 <div><dt>Precio</dt><dd id="ckPrecio">$1.240.000</dd></div>
 <div id="ckCuponFila" hidden><dt>Cupón</dt><dd id="ckCupon">FURAVIDAD</dd></div>
-<div><dt>Envío asegurado</dt><dd><s id="ckEnvio">$35.000</s> <b>Incluido</b></dd></div>
+<div><dt>Envío asegurado</dt><dd><b>Incluido</b></dd></div>
 <div class="checkout__total"><dt>Total</dt><dd id="ckTotal">$1.240.000</dd></div>
 <div class="checkout__hoy"><dt id="ckHoyLabel">Pagas hoy (apartado 50 %)</dt><dd id="ckApartado">$620.000</dd></div>
 <div id="ckSaldoFila"><dt>Saldo, al terminar tu anillo</dt><dd id="ckSaldo">$620.000</dd></div>
