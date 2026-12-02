@@ -455,7 +455,7 @@ function ponerFoto(src, alt, directo) {
 function pintarDisponibilidad(g) {
   const n = quedan(), t = GEMS.length;
   const sm = document.getElementById('stockMsg');
-  if (sm && AGOTADAS.length) sm.textContent = n === 0 ? 'Todas las piezas se agotaron · escríbenos para la próxima' : (n === 1 ? 'Queda 1 de ' + t + ' piezas · cada una es única' : 'Quedan ' + n + ' de ' + t + ' piezas · cada una es única');
+  if (sm) sm.textContent = n === 0 ? 'Todas las piezas se agotaron · escríbenos para la próxima' : (n === 1 ? 'Queda 1 de ' + t + ' piezas · cada una es única' : 'Quedan ' + n + ' de ' + t + ' piezas · cada una es única');
   const vd = document.getElementById('vetaDestacada');
   if (vd) vd.hidden = AGOTADAS.includes('anillo');
   const vendida = agotada(g);
