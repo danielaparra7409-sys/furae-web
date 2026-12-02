@@ -157,12 +157,11 @@ if (lazyVideos.length) {
 // 6. Sección de compra
 // ─────────────────────────────────────────────
 // ★ CONFIGURACIÓN (lo único que se toca para ajustar la compra) ★
-const PRECIO_FLOAT = 1240000;          // precio de preventa (pendiente de aprobación del CEO)
+const PRECIO_FLOAT = 1240000;          // precio de lanzamiento
 const PORCENTAJE_APARTADO = 0.5;       // se aparta con el 50 %
 const INSTAGRAM_DM = 'https://ig.me/m/furae.co';
-const ENVIO_VALOR = 35000;             // valor REAL aproximado del envío asegurado (flete + seguro). Confirmar con la cotización de Coordinadora.
-const FECHA_LIMITE_NAVIDAD = '15 de diciembre'; // referencia interna para el aviso de Navidad (no es una promesa de entrega). '' = no mostrar el aviso.
-const FECHA_LIMITE_NAVIDAD_ISO = '2026-12-15';  // la misma fecha en formato año-mes-día (para saber si ya pasó)
+const FECHA_LIMITE_NAVIDAD = '7 de diciembre'; // referencia interna para el aviso de Navidad (no es una promesa de entrega). '' = no mostrar el aviso.
+const FECHA_LIMITE_NAVIDAD_ISO = '2026-12-07';  // la misma fecha en formato año-mes-día (para saber si ya pasó)
 const META_PIXEL_ID = '';              // ID del Pixel de Meta (vacío = no se carga nada)
 const WHATSAPP_NUMERO = '573118509507';            // ej. '573001234567' (57 + celular, sin + ni espacios). Vacío = se usa Instagram.
 const PASARELA_LINK = '';              // link de pago del apartado (Wompi / Bold / Mercado Pago). Vacío = se confirma por chat.
@@ -180,7 +179,13 @@ const PEDIDOS_URL = '';                // (opcional) URL de Google Apps Script p
 const CUPON = { codigo: 'FURAVIDAD', precio: 1083000, hasta: '2026-12-15', hastaTexto: '15 de diciembre' };
 // ★ ANILLOS YA HECHOS ★ (entrega desde 5 días hábiles). Uno por esmeralda y talla fija, por ejemplo: [{ gem: '01', talla: '6' }].
 // Vacío = no se muestra la opción "Ya hecho".
-const LISTOS = [{ gem: 'anillo', talla: '7' }]; // 'anillo' = el anillo ya hecho (ítem aparte de las esmeraldas, ver GEMS)
+const LISTOS = [{ gem: 'anillo', talla: '7' }];
+// ★ AGOTADAS ★ Ids de las piezas ya vendidas: su tarjeta dice "Agotada" y no se pueden comprar. Ej.: ['01'] o ['anillo'].
+// Cuando se confirme un pago, se agrega aquí el id (anillo, 01, 02, 03, 04, 05). El contador "Quedan N de M" se calcula solo.
+const AGOTADAS = [];
+// ★ APARTADO FUNDADOR ★ APAGADO. Para encenderlo: activo = true, un código privado y el link de Wompi de $300.000.
+// Con ese código el precio es el del cupón (CUPON.precio), se aparta con 'anticipo' y el saldo se paga al ver el anillo.
+const FUNDADOR = { activo: false, codigo: '', anticipo: 300000, link: '' }; // 'anillo' = el anillo ya hecho (ítem aparte de las esmeraldas, ver GEMS)
 
 // ★ ESMERALDAS ★ Para agregar una: copia un bloque, cambia foto y textos.
 // ct / alto / ancho / profundidad en null = se usan los datos base de abajo. OJO: los textos y nombres son un BORRADOR,
@@ -215,17 +220,25 @@ const GEMS = [
     ct: '0,39 ct', ancho: '4,47 mm', alto: '4,14 mm', profundidad: '2,91 mm' },
   { id: '04', nombre: 'Alba', img: 'assets/fotos/piedra-4.jpg', corte: 'Cojín', reporte: '0167014',
     desc: 'Un verde vivo en talla cojín, de contornos suaves. La luz entra por sus facetas y la hace brillar desde adentro.',
-    ct: '0,40 ct', ancho: '4,81 mm', alto: '4,36 mm', profundidad: '3,02 mm' }
+    ct: '0,40 ct', ancho: '4,81 mm', alto: '4,36 mm', profundidad: '3,02 mm' },
+  // Mañana: sin quilates ni número de reporte por ahora (no se muestran). Medidas: largo 6,20 · ancho 4,80 · profundidad 3,30 mm.
+  { id: '05', nombre: 'Mañana', img: 'assets/fotos/piedra-5.jpg', corte: 'Cojín', sinCt: true, piedra: 'Natural',
+    desc: 'Un verde profundo y vivo en talla cojín alargada, de esquinas suaves. Dentro guarda un jardín de inclusiones que la hace única.',
+    ancho: '6,20 mm', alto: '4,80 mm', profundidad: '3,30 mm' }
 ];
+
+const agotada = (g) => AGOTADAS.includes(g.id);
+const quedan = () => GEMS.filter((g) => !agotada(g)).length;
 
 // Formato colombiano: 1240000 → "$1.240.000"
 const formatoCOP = (n) => '$' + n.toLocaleString('es-CO');
 // ── Estado de la compra: modo (sobre pedido / ya hecho) y cupón ──
 const estado = { modo: 'pedido', cupon: '', pagoTotal: false }; // pagoTotal: true = paga todo de una vez
 const listoDe = (id) => LISTOS.find((l) => l.gem === id);
-const cuponVale = () => estado.cupon === CUPON.codigo && (estado.modo === 'listo' || new Date() <= new Date(CUPON.hasta + 'T23:59:59'));
+const fundadorVale = () => FUNDADOR.activo && !!FUNDADOR.codigo && !!FUNDADOR.link && estado.cupon === FUNDADOR.codigo;
+const cuponVale = () => (estado.cupon === CUPON.codigo || fundadorVale()) && new Date() <= new Date(CUPON.hasta + 'T23:59:59-05:00');
 const precioFinal = () => (cuponVale() ? CUPON.precio : PRECIO_FLOAT);
-const apartadoDe = () => Math.round(precioFinal() * PORCENTAJE_APARTADO);
+const apartadoDe = () => (fundadorVale() && cuponVale() ? FUNDADOR.anticipo : Math.round(precioFinal() * PORCENTAJE_APARTADO));
 const montoHoy = () => (estado.pagoTotal ? precioFinal() : apartadoDe()); // lo que se cobra hoy
 const precioTexto = document.getElementById('precioTexto');
 const precioViejo = document.getElementById('precioViejo');
@@ -254,10 +267,10 @@ function pintarPrecio() {
 function mensajeCupon() {
   if (!couponMsg) return;
   if (!estado.cupon) { couponMsg.textContent = ''; return; }
-  if (estado.cupon !== CUPON.codigo) { couponMsg.textContent = 'Ese cupón no es válido. Revisa que esté bien escrito.'; return; }
+  if (estado.cupon !== CUPON.codigo && !fundadorVale()) { couponMsg.textContent = 'Ese cupón no es válido. Revisa que esté bien escrito.'; return; }
   couponMsg.textContent = cuponVale()
     ? '✦ ' + CUPON.codigo + ' aplicado: tu precio es ' + formatoCOP(CUPON.precio) + '.'
-    : 'El cupón ' + CUPON.codigo + ' aplica a pedidos confirmados hasta el ' + CUPON.hastaTexto + ' o a anillos ya hechos.';
+    : 'El cupón ' + estado.cupon + ' vale hasta el ' + CUPON.hastaTexto + ' y ya venció.';
 }
 // Pinta el modo elegido: textos de entrega, talla fija si es "ya hecho", insignia y precio
 function modoPintar() {
@@ -306,7 +319,7 @@ if (buyPrice && !prefersReducedMotion && 'IntersectionObserver' in window) {
   buyPrice.classList.add('is-pending');
   new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { buyPrice.classList.remove('is-pending'); o.disconnect(); } }, { threshold: 0.45 }).observe(buyPrice);
 }
-// Resumen del pedido: aquí se muestra el envío ($35.000) como "Incluido"
+// Resumen del pedido: el envío se muestra como "Incluido" (sin cifra, porque no está cotizado)
 function pintarResumen() {
   let g; try { g = gemElegida; } catch (e) { return; } // aún no se declara al cargar la página
   const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
@@ -323,11 +336,12 @@ function pintarNavidad() {
   const xm = document.getElementById('xmasMsg');
   if (!xm || !FECHA_LIMITE_NAVIDAD) return;
   const paso = new Date() > new Date(FECHA_LIMITE_NAVIDAD_ISO + 'T23:59:59-05:00');
+  const vetaLibre = LISTOS.length && !AGOTADAS.includes(LISTOS[0].gem);
   xm.innerHTML = '✦ ' + (paso
-    ? 'El plazo para pedidos sobre medida antes de Navidad ya cerró. '
-    : 'Se hace sobre pedido, en unos 10 días hábiles. ¿Lo quieres para Navidad? Escríbenos antes del ' + FECHA_LIMITE_NAVIDAD + ' y lo coordinamos contigo. ')
-    + (LISTOS.length
-      ? '<button type="button" class="linkbtn" id="xmasListos">Ver anillos ya hechos</button>'
+    ? 'Los pedidos sobre medida llegan después de Navidad.' + (vetaLibre ? ' Veta sí llega a tiempo. ' : ' ')
+    : 'Pide hasta el ' + FECHA_LIMITE_NAVIDAD + ' y te llega antes de Navidad. ')
+    + (vetaLibre
+      ? '<button type="button" class="linkbtn" id="xmasListos">Ver Veta</button>'
       : '<a class="linkbtn" target="_blank" rel="noopener" href="' + urlChat('Hola FURÁE, ¿tienen anillos FLOAT ya hechos para Navidad?') + '">Pregúntanos si hay modelos ya armados</a>');
   const b = document.getElementById('xmasListos');
   if (b) b.addEventListener('click', () => {
@@ -368,10 +382,13 @@ const faqChat = document.getElementById('faqChat');
 if (faqChat) { faqChat.href = urlChat('Hola FURÁE, tengo una pregunta sobre FLOAT.'); faqChat.textContent = WHATSAPP_NUMERO ? 'por WhatsApp' : 'por Instagram'; }
 const chatFab = document.getElementById('chatFab');
 if (chatFab) chatFab.href = urlChat('Hola FURÁE, quiero más información sobre FLOAT.');
-const envioValor = document.getElementById('envioValor');
-if (envioValor) envioValor.textContent = formatoCOP(ENVIO_VALOR);
 const xmasMsg = document.getElementById('xmasMsg');
 pintarNavidad();
+const vetaVer = document.getElementById('vetaVer');
+if (vetaVer) vetaVer.addEventListener('click', () => {
+  const g = GEMS.find((x) => x.id === 'anillo');
+  if (g) { elegirGema(g); const s = document.getElementById('zoomStage'); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+});
 // Tallas: las 4 que ya tienen molde (US 5, 6, 7 y 8, decisión del 20 nov) y, aparte, las demás bajo consulta.
 // Como el anillo es rígido, una talla "bajo consulta" se confirma con el CEO antes de fabricar (puede tardar más).
 const TALLAS_DISPONIBLES = ['5', '6', '7', '8'];
@@ -380,11 +397,11 @@ const tallaSelect = document.getElementById('talla');
 if (tallaSelect) {
   const grupo = (titulo, lista) => {
     const g = document.createElement('optgroup'); g.label = titulo;
-    lista.forEach((n) => { const o = document.createElement('option'); o.value = 'US ' + n; o.textContent = 'US ' + n.replace(',5', '½'); g.appendChild(o); });
+    lista.forEach((n) => { const o = document.createElement('option'); o.value = 'US ' + n; o.textContent = 'US ' + n.replace(',5', '½') + (lista === TALLAS_CONSULTA ? ' · bajo consulta' : ''); g.appendChild(o); });
     tallaSelect.appendChild(g);
   };
   grupo('Tallas disponibles', TALLAS_DISPONIBLES);
-  grupo('Otra talla (la confirmamos contigo antes de fabricar)', TALLAS_CONSULTA);
+  grupo('Bajo consulta (te escribimos por WhatsApp para confirmarla)', TALLAS_CONSULTA);
   const g = document.createElement('optgroup'); g.label = '¿No la sabes?';
   const o = document.createElement('option'); o.value = 'No sé mi talla'; o.textContent = 'No sé mi talla (ver la guía)'; g.appendChild(o);
   tallaSelect.appendChild(g);
@@ -414,13 +431,15 @@ let verAnillo = false;   // true = lo elegido es el anillo y la foto grande es u
 let fotoAnillo = 0;      // cuál foto del anillo se ve
 
 function pintarFicha(g) {
-  const s = { ...ESPECIFICACIONES_BASE, ct: g.ct || ESPECIFICACIONES_BASE.ct, alto: g.alto || ESPECIFICACIONES_BASE.alto, ancho: g.ancho || ESPECIFICACIONES_BASE.ancho, profundidad: g.profundidad || ESPECIFICACIONES_BASE.profundidad, talla: g.corte || ESPECIFICACIONES_BASE.talla };
+  const s = { ...ESPECIFICACIONES_BASE, ct: g.ct || ESPECIFICACIONES_BASE.ct, alto: g.alto || ESPECIFICACIONES_BASE.alto, ancho: g.ancho || ESPECIFICACIONES_BASE.ancho, profundidad: g.profundidad || ESPECIFICACIONES_BASE.profundidad, talla: g.corte || ESPECIFICACIONES_BASE.talla, tipo: g.piedra || ESPECIFICACIONES_BASE.tipo };
   document.getElementById('gemTag').textContent = g.tipo === 'anillo' ? 'Anillo ya hecho · talla US ' + (listoDe(g.id) || {}).talla : 'Esmeralda ' + g.id;
   document.getElementById('gemTitle').textContent = g.nombre;
   document.getElementById('gemDesc').textContent = g.desc;
-  const filas = [['Quilates', s.ct], ['Alto', s.alto], ['Ancho', s.ancho], ['Profundidad', s.profundidad], ['Corte', s.talla], ['Origen', s.origen], ['Piedra', s.tipo]];
+  const filas = [...(g.sinCt ? [] : [['Quilates', s.ct]]), ['Alto', s.alto], ['Ancho', s.ancho], ['Profundidad', s.profundidad], ['Corte', s.talla], ['Origen', s.origen], ['Piedra', s.tipo]];
   if (g.reporte) filas.push(['Certificado', 'ICG N.º ' + g.reporte]);
   document.getElementById('gemSpecs').innerHTML = filas.map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>').join('');
+  const tm = document.getElementById('trustMsg');
+  if (tm) tm.textContent = 'Esmeralda natural · certificada por el Instituto Colombiano de Gemología' + (g.reporte ? ' · Reporte N.º ' + g.reporte : '');
   gemInfo.classList.remove('is-in'); void gemInfo.offsetWidth; gemInfo.classList.add('is-in'); // reinicia la animación
 }
 
@@ -430,6 +449,20 @@ function ponerFoto(src, alt, directo) {
   if (directo) { stageImg.src = src; return; }
   stageImg.classList.add('is-swapping');               // se desvanece...
   setTimeout(() => { stageImg.src = src; stageImg.classList.remove('is-swapping'); }, 250); // ...cambia y vuelve
+}
+
+// Disponibilidad: contador "Quedan N de M", aviso de Veta y botón de compra según la pieza elegida
+function pintarDisponibilidad(g) {
+  const n = quedan(), t = GEMS.length;
+  const sm = document.getElementById('stockMsg');
+  if (sm) sm.textContent = n === 0 ? 'Todas las piezas se agotaron · escríbenos para la próxima' : (n === 1 ? 'Queda 1 de ' + t + ' piezas · cada una es única' : 'Quedan ' + n + ' de ' + t + ' piezas · cada una es única');
+  const vd = document.getElementById('vetaDestacada');
+  if (vd) vd.hidden = AGOTADAS.includes('anillo');
+  const vendida = agotada(g);
+  const tag = document.getElementById('gemTag');
+  if (tag && vendida) tag.textContent += ' · Agotada';
+  const cb = document.getElementById('checkoutBtn');
+  if (cb) { cb.disabled = vendida; const sp = cb.querySelector('span'); if (sp) sp.textContent = vendida ? 'Agotada' : 'Comprar'; }
 }
 
 // Elige lo que se compra: el anillo ya hecho (con su galería de fotos) o una esmeralda (foto de la piedra + ficha).
@@ -448,7 +481,8 @@ function elegirGema(g, primera) {
   pintarFicha(g);
   refrescarModo();
   if (verAnillo) mostrarFotoAnillo(fotoAnillo, primera);
-  else if (!primera) ponerFoto(g.img, 'Esmeralda ' + g.nombre + ', ' + g.ct + ', con su certificado ICG');
+  else if (!primera) ponerFoto(g.img, 'Esmeralda ' + g.nombre + (g.reporte ? ', ' + g.ct + ', con su certificado ICG' : ''));
+  pintarDisponibilidad(g);
 }
 
 // Cambia la foto del anillo en la galería (solo cuando el anillo está elegido)
@@ -463,9 +497,9 @@ if (gemsBox && stage && stageImg) {
   // Una miniatura por cada ítem: primero el anillo ya hecho, luego las 4 esmeraldas
   GEMS.forEach((g) => {
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'gem' + (g.tipo === 'anillo' ? ' gem--anillo' : ''); b.dataset.gem = g.id;
+    b.type = 'button'; b.className = 'gem' + (g.tipo === 'anillo' ? ' gem--anillo' : '') + (agotada(g) ? ' is-sold' : ''); b.dataset.gem = g.id;
     b.setAttribute('aria-label', (g.tipo === 'anillo' ? 'Anillo ya hecho ' : 'Esmeralda ' + g.id + ' ') + g.nombre);
-    b.innerHTML = '<img src="' + g.img + '" alt="" loading="lazy" /><span>' + g.nombre + '</span>' + (listoDe(g.id) ? '<em>Listo</em>' : '');
+    b.innerHTML = '<img src="' + g.img + '" alt="" loading="lazy" /><span>' + g.nombre + '</span>' + (agotada(g) ? '<em class="is-sold">Agotada</em>' : listoDe(g.id) ? '<em>Listo</em>' : '');
     b.addEventListener('click', () => elegirGema(g));
     gemsBox.appendChild(b);
   });
@@ -542,6 +576,7 @@ const buyBtnText = document.getElementById('buyBtnText');
 // Arma el texto del pedido (esmeralda, talla, modo, precio y cupón) para WhatsApp y para la página de gracias
 function armarPedido() {
   let p = 'Hola FURÁE, quiero comprar FLOAT 01 · ' + (gemElegida.tipo === 'anillo' ? 'Anillo ' + gemElegida.nombre : 'Esmeralda ' + gemElegida.id + ' ' + gemElegida.nombre) + ' · Talla ' + tallaSel.value + ' · ' + (estado.modo === 'listo' ? 'Anillo ya hecho (entrega desde 5 días hábiles)' : 'Sobre pedido (~10 días hábiles)') + ' · Envío incluido · ' + formatoCOP(precioFinal());
+  if (!/^US [5-8]$/.test(tallaSel.value)) p += ' · Talla bajo consulta, por favor confírmenla conmigo';
   if (cuponVale()) p += ' · Cupón ' + estado.cupon;
   p += estado.pagoTotal ? ' · Pago total' : ' · Apartado 50 % (' + formatoCOP(apartadoDe()) + ')';
   return p;
@@ -676,7 +711,7 @@ if (intro) {
 // 4) lleva al pago. Si algo no cuadra, manda a WhatsApp para no cobrar un monto equivocado.
 const payCardBtn = document.getElementById('payCardBtn');
 if (payCardBtn) {
-  const linkMp = () => MP_LINKS[montoHoy()] || '';
+  const linkMp = () => (fundadorVale() && cuponVale() && !estado.pagoTotal ? FUNDADOR.link : MP_LINKS[montoHoy()]) || '';
   if (!Object.keys(MP_LINKS).length) payCardBtn.hidden = true;
   payCardBtn.addEventListener('click', () => {
     if (!tallaSel || !tallaSel.value) {
@@ -703,11 +738,12 @@ if (payCardBtn) {
 }
 
 // ── Resumen del pedido ("carrito") ──
-// Se abre con "Comprar". Muestra todo lo que se va a pagar, con el envío ($35.000) incluido.
+// Se abre con "Comprar". Muestra todo lo que se va a pagar, con el envío incluido.
 const checkout = document.getElementById('checkout');
 const checkoutBtn = document.getElementById('checkoutBtn');
 const ckStatus = document.getElementById('ckStatus');
 function abrirResumen() {
+  if (agotada(gemElegida)) return;               // pieza vendida: no se puede comprar
   if (!tallaSel || !tallaSel.value) {          // sin talla no se puede armar el pedido
     if (ckStatus) ckStatus.textContent = 'Elige tu talla para continuar.';
     if (tallaSel) tallaSel.focus();
@@ -718,12 +754,13 @@ function abrirResumen() {
   const cupon = cuponVale();
   document.getElementById('ckImg').src = gemElegida.img;
   set('ckNombre', 'FLOAT 01 · ' + (gemElegida.tipo === 'anillo' ? 'Anillo ' : 'Esmeralda ') + gemElegida.nombre);
-  set('ckDetalle', 'Talla ' + tallaSel.value + ' · ' + (estado.modo === 'listo' ? 'Ya hecho, entrega desde 5 días hábiles' : 'Sobre pedido, ~10 días hábiles'));
+  const consulta = !/^US [5-8]$/.test(tallaSel.value);
+  const pc = document.getElementById('payCardBtn'); if (pc) pc.hidden = consulta || !Object.keys(MP_LINKS).length; // talla bajo consulta: solo por WhatsApp
+  set('ckDetalle', 'Talla ' + tallaSel.value + (consulta ? ' (bajo consulta)' : '') + ' · ' + (estado.modo === 'listo' ? 'Ya hecho, entrega desde 5 días hábiles' : 'Sobre pedido, ~10 días hábiles'));
   // precio: si hay cupón, se ve el precio normal tachado y el nuevo al lado
   document.getElementById('ckPrecio').innerHTML = cupon ? '<s>' + formatoCOP(PRECIO_FLOAT) + '</s> ' + formatoCOP(precioFinal()) : formatoCOP(precioFinal());
   document.getElementById('ckCuponFila').hidden = !cupon;
   if (cupon) set('ckCupon', estado.cupon + ' · −' + formatoCOP(PRECIO_FLOAT - precioFinal()));
-  set('ckEnvio', formatoCOP(ENVIO_VALOR));
   set('ckTotal', formatoCOP(precioFinal()));
   set('ckPlanA', formatoCOP(apartadoDe()) + ' hoy, el saldo al ver tu anillo terminado');
   set('ckPlanT', formatoCOP(precioFinal()) + ' hoy, sin saldo pendiente');
