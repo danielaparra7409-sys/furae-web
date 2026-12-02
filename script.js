@@ -221,8 +221,8 @@ const GEMS = [
   { id: '04', nombre: 'Alba', img: 'assets/fotos/piedra-4.jpg', corte: 'Cojín', reporte: '0167014',
     desc: 'Un verde vivo en talla cojín, de contornos suaves. La luz entra por sus facetas y la hace brillar desde adentro.',
     ct: '0,40 ct', ancho: '4,81 mm', alto: '4,36 mm', profundidad: '3,02 mm' },
-  // Mañana: sin quilates ni número de reporte por ahora (no se muestran). Medidas: largo 6,20 · ancho 4,80 · profundidad 3,30 mm.
-  { id: '05', nombre: 'Mañana', img: 'assets/fotos/piedra-5.jpg', corte: 'Cojín', sinCt: true, piedra: 'Natural',
+  // Mañana: 0,40 ct; sin número de reporte por ahora (no se muestra). Medidas: largo 6,20 · ancho 4,80 · profundidad 3,30 mm.
+  { id: '05', nombre: 'Mañana', img: 'assets/fotos/piedra-5.jpg', corte: 'Cojín', ct: '0,40 ct', piedra: 'Natural',
     desc: 'Un verde profundo y vivo en talla cojín alargada, de esquinas suaves. Dentro guarda un jardín de inclusiones que la hace única.',
     ancho: '6,20 mm', alto: '4,80 mm', profundidad: '3,30 mm' }
 ];
@@ -455,7 +455,7 @@ function ponerFoto(src, alt, directo) {
 function pintarDisponibilidad(g) {
   const n = quedan(), t = GEMS.length;
   const sm = document.getElementById('stockMsg');
-  if (sm) sm.textContent = n === 0 ? 'Todas las piezas se agotaron · escríbenos para la próxima' : (n === 1 ? 'Queda 1 de ' + t + ' piezas · cada una es única' : 'Quedan ' + n + ' de ' + t + ' piezas · cada una es única');
+  if (sm && AGOTADAS.length) sm.textContent = n === 0 ? 'Todas las piezas se agotaron · escríbenos para la próxima' : (n === 1 ? 'Queda 1 de ' + t + ' piezas · cada una es única' : 'Quedan ' + n + ' de ' + t + ' piezas · cada una es única');
   const vd = document.getElementById('vetaDestacada');
   if (vd) vd.hidden = AGOTADAS.includes('anillo');
   const vendida = agotada(g);
