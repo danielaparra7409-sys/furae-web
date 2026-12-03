@@ -724,4 +724,4 @@ html.intro-wait .chat-fab{animation-delay:1s}
 .stock-pill[hidden]{display:none}
 html:not(.no-intro) .stock-pill{animation:heroFade .8s 3.2s both}
 html.intro-wait .stock-pill{animation-delay:1s}
-@media (max-width:640px){.stock-pill{left:12px;bottom:14px;padding:6px 11px;font-size:9px;letter-spacing:.12em}}
+@media (max-width:640px){.stock-pill{left:12px;bottom:66px;padding:6px 11px;font-size:9px;letter-spacing:.12em}}
