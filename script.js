@@ -182,7 +182,7 @@ const CUPON = { codigo: 'FURAVIDAD', precio: 1083000, hasta: '2026-12-15', hasta
 const LISTOS = [{ gem: 'anillo', talla: '7' }];
 // ★ AGOTADAS ★ Ids de las piezas ya vendidas: su tarjeta dice "Agotada" y no se pueden comprar. Ej.: ['01'] o ['anillo'].
 // Cuando se confirme un pago, se agrega aquí el id (anillo, 01, 02, 03, 04, 05). El contador "Quedan N de M" se calcula solo.
-const AGOTADAS = [];
+const AGOTADAS = ['05'];
 // ★ APARTADO FUNDADOR ★ APAGADO. Para encenderlo: activo = true, un código privado y el link de Wompi de $300.000.
 // Con ese código el precio es el del cupón (CUPON.precio), se aparta con 'anticipo' y el saldo se paga al ver el anillo.
 const FUNDADOR = { activo: false, codigo: '', anticipo: 300000, link: '' }; // 'anillo' = el anillo ya hecho (ítem aparte de las esmeraldas, ver GEMS)
