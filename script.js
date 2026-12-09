@@ -171,12 +171,15 @@ const MP_LINKS = {
   620000: 'https://checkout.wompi.co/l/vpUQ81',  // apartado normal (50 % de $1.240.000)
   541500: 'https://checkout.wompi.co/l/3ObR5j',  // apartado con cupón FURAVIDAD (50 % de $1.083.000)
   1240000: 'https://checkout.wompi.co/l/jvoAKr', // pago completo, precio normal
-  1083000: 'https://checkout.wompi.co/l/wUBK7f'  // pago completo con cupón FURAVIDAD (también anillos ya hechos)
+  1083000: 'https://checkout.wompi.co/l/wUBK7f', // pago completo con cupón FURAVIDAD (también anillos ya hechos)
+  987000: 'https://checkout.wompi.co/l/3DCGDh'   // pago completo con cupón FLOATVIP (lista del formulario)
 };
 const PEDIDOS_URL = '';                // (opcional) URL de Google Apps Script para guardar cada pedido en la hoja
 
 // ★ CUPÓN ★ precio fijo con el cupón. Vale para anillos YA HECHOS siempre y para pedidos sobre medida confirmados hasta "hasta".
 const CUPON = { codigo: 'FURAVIDAD', precio: 1083000, hasta: '2026-12-15', hastaTexto: '15 de diciembre' };
+// ★ CUPÓN PRIVADO ★ para quienes dejaron su correo en el formulario. Precio fijo y SOLO pago completo (sin apartado): su link está en MP_LINKS.
+const CUPON_VIP = { codigo: 'FLOATVIP', precio: 987000, hasta: '2026-12-15', hastaTexto: '15 de diciembre' };
 // ★ ANILLOS YA HECHOS ★ (entrega desde 5 días hábiles). Uno por esmeralda y talla fija, por ejemplo: [{ gem: '01', talla: '6' }].
 // Vacío = no se muestra la opción "Ya hecho".
 const LISTOS = [{ gem: 'anillo', talla: '7' }];
@@ -236,10 +239,11 @@ const formatoCOP = (n) => '$' + n.toLocaleString('es-CO');
 const estado = { modo: 'pedido', cupon: '', pagoTotal: false }; // pagoTotal: true = paga todo de una vez
 const listoDe = (id) => LISTOS.find((l) => l.gem === id);
 const fundadorVale = () => FUNDADOR.activo && !!FUNDADOR.codigo && !!FUNDADOR.link && estado.cupon === FUNDADOR.codigo;
-const cuponVale = () => (estado.cupon === CUPON.codigo || fundadorVale()) && new Date() <= new Date(CUPON.hasta + 'T23:59:59-05:00');
-const precioFinal = () => (cuponVale() ? CUPON.precio : PRECIO_FLOAT);
-const apartadoDe = () => (fundadorVale() && cuponVale() ? FUNDADOR.anticipo : Math.round(precioFinal() * PORCENTAJE_APARTADO));
-const montoHoy = () => (estado.pagoTotal ? precioFinal() : apartadoDe()); // lo que se cobra hoy
+const vipVale = () => estado.cupon === CUPON_VIP.codigo && new Date() <= new Date(CUPON_VIP.hasta + 'T23:59:59-05:00');
+const cuponVale = () => ((estado.cupon === CUPON.codigo || fundadorVale()) && new Date() <= new Date(CUPON.hasta + 'T23:59:59-05:00')) || vipVale();
+const precioFinal = () => (vipVale() ? CUPON_VIP.precio : cuponVale() ? CUPON.precio : PRECIO_FLOAT);
+const apartadoDe = () => (vipVale() ? CUPON_VIP.precio : fundadorVale() && cuponVale() ? FUNDADOR.anticipo : Math.round(precioFinal() * PORCENTAJE_APARTADO)); // con FLOATVIP no hay apartado: se paga todo
+const montoHoy = () => (estado.pagoTotal || vipVale() ? precioFinal() : apartadoDe()); // lo que se cobra hoy
 const precioTexto = document.getElementById('precioTexto');
 const precioViejo = document.getElementById('precioViejo');
 const apartadoTexto = document.getElementById('apartadoTexto');
@@ -258,7 +262,7 @@ const couponMsg = document.getElementById('couponMsg');
 function pintarPrecio() {
   if (precioTexto) precioTexto.textContent = formatoCOP(precioFinal());
   if (precioViejo) { precioViejo.hidden = !cuponVale(); precioViejo.textContent = formatoCOP(PRECIO_FLOAT); }
-  if (apartadoTexto) apartadoTexto.textContent = formatoCOP(apartadoDe());
+  if (apartadoTexto) { apartadoTexto.textContent = formatoCOP(apartadoDe()); if (apartadoTexto.parentElement) apartadoTexto.parentElement.hidden = vipVale(); } // con FLOATVIP no se aparta
   pintarResumen();
   if (ultimoPrecio !== precioFinal()) { ultimoPrecio = precioFinal(); revelarPrecio(); }
   const bt = document.getElementById('buyBtnText');
@@ -267,7 +271,13 @@ function pintarPrecio() {
 function mensajeCupon() {
   if (!couponMsg) return;
   if (!estado.cupon) { couponMsg.textContent = ''; return; }
-  if (estado.cupon !== CUPON.codigo && !fundadorVale()) { couponMsg.textContent = 'Ese cupón no es válido. Revisa que esté bien escrito.'; return; }
+  if (estado.cupon !== CUPON.codigo && estado.cupon !== CUPON_VIP.codigo && !fundadorVale()) { couponMsg.textContent = 'Ese cupón no es válido. Revisa que esté bien escrito.'; return; }
+  if (estado.cupon === CUPON_VIP.codigo) {
+    couponMsg.textContent = vipVale()
+      ? '✦ ' + CUPON_VIP.codigo + ' aplicado: tu precio es ' + formatoCOP(CUPON_VIP.precio) + ', con pago completo.'
+      : 'El cupón ' + estado.cupon + ' vale hasta el ' + CUPON_VIP.hastaTexto + ' y ya venció.';
+    return;
+  }
   couponMsg.textContent = cuponVale()
     ? '✦ ' + CUPON.codigo + ' aplicado: tu precio es ' + formatoCOP(CUPON.precio) + '.'
     : 'El cupón ' + estado.cupon + ' vale hasta el ' + CUPON.hastaTexto + ' y ya venció.';
@@ -328,6 +338,9 @@ function pintarResumen() {
   set('sumPrecio', formatoCOP(precioFinal()));
   set('sumApartado', formatoCOP(apartadoDe()));
   set('sumSaldo', formatoCOP(precioFinal() - apartadoDe()));
+  const sa = document.getElementById('sumApartado'); // con FLOATVIP: "Pagas hoy" y sin saldo
+  if (sa && sa.previousElementSibling) sa.previousElementSibling.textContent = vipVale() ? 'Pagas hoy' : 'Apartas hoy';
+  const ss = document.getElementById('sumSaldo'); if (ss && ss.parentElement) ss.parentElement.hidden = vipVale();
 }
 const tallaEl = document.getElementById('talla');
 if (tallaEl) tallaEl.addEventListener('change', pintarResumen);
@@ -355,6 +368,7 @@ function pintarNavidad() {
 async function pedirPago(pedido) {
   const ts = document.getElementById('talla');
   if (!ts || !/^US [5-8]$/.test(ts.value)) return null;
+  if (vipVale()) return null; // el servidor no conoce este cupón: se sigue por el link fijo o por WhatsApp
   try {
     const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 7000);
     const r = await fetch('/.netlify/functions/crear-pago', {
@@ -561,6 +575,7 @@ function aplicarCupon() {
   estado.cupon = couponInput.value.trim().toUpperCase();
   couponInput.value = estado.cupon;
   if (!estado.cupon) { couponMsg.textContent = 'Escribe tu cupón.'; pintarPrecio(); return; }
+  if (vipVale()) estado.pagoTotal = true; // FLOATVIP solo se paga completo
   pintarPrecio(); mensajeCupon();
 }
 if (couponBtn && couponInput) {
@@ -776,6 +791,9 @@ function abrirResumen() {
 // Apartar 50 % o pagar todo: cambia "Pagas hoy", el saldo y el texto de los botones
 function pintarPlan() {
   const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+  if (vipVale()) estado.pagoTotal = true;       // FLOATVIP: solo pago completo
+  const optA = document.querySelector('input[name="ckPlan"][value="apartado"]');
+  if (optA && optA.closest('label')) optA.closest('label').hidden = vipVale(); // se esconde "Apartar con el 50 %"
   document.querySelectorAll('input[name="ckPlan"]').forEach((r) => { r.checked = (r.value === 'total') === estado.pagoTotal; });
   set('ckHoyLabel', estado.pagoTotal ? 'Pagas hoy (todo)' : 'Pagas hoy (apartado 50 %)');
   set('ckApartado', formatoCOP(montoHoy()));
