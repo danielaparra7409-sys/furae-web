@@ -13,7 +13,7 @@ const PRECIO_CUPON = 1083000;
 const PORCENTAJE_APARTADO = 0.5;
 const CUPON = 'FURAVIDAD';
 const CUPON_HASTA = '2026-12-15T23:59:59-05:00';   // cupón: hasta esta fecha (también para el anillo ya hecho)
-const ESMERALDAS = ['01', '02', '03', '04'];
+const ESMERALDAS = [];   // todas agotadas (23 dic 2026): no se crean pagos. Al volver a vender, pon aquí los ids disponibles, ej.: ['01', '02']
 const TALLAS = ['US 5', 'US 6', 'US 7', 'US 8'];
 const LISTOS = [{ gem: '01', talla: 'US 7' }];     // anillos ya hechos
 
